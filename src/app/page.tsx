@@ -37,7 +37,7 @@ export default function Home() {
   const localRef = useRef<MediaStream | null>(null);
   const matchRef = useRef<Match | null>(null);
   const guestRef = useRef("");
-  const readyTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const readyTimer = useRef<number | null>(null);
   const remoteVideo = useRef<HTMLVideoElement | null>(null);
   const localVideo = useRef<HTMLVideoElement | null>(null);
   const offerSent = useRef(false);
