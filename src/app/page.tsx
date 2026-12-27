@@ -58,7 +58,7 @@ export default function Home() {
       if (!user) {
         const result = await supabase.auth.signInAnonymously();
         if (result.error) throw result.error;
-        user = result.data.user;
+        user = result.data.user ?? undefined;
       }
       if (alive && user) {
         guestRef.current = user.id;
