@@ -133,7 +133,7 @@ export default function Home() {
           if (pc.connectionState === "failed") setNotice("Video connection failed. Try Next to find someone else.");
         };
       }
-      const ch = db.channel("room:" + result.match_id, { config: { private: true, broadcast: { self: false, ack: false } } });
+      const ch = db.channel("room:" + result.match_id, { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: guestRef.current } } });
       channelRef.current = ch;
       const initiator = guestRef.current.localeCompare(result.partner_id) < 0;
       ch.on("broadcast", { event: "chat-message" }, ({ payload }) => {
@@ -171,8 +171,13 @@ export default function Home() {
         setNotice("The other person left the conversation.");
         void leave(false);
       });
-      ch.subscribe((state) => {
+      ch.on("presence", { event: "leave" }, () => {
+        setNotice("The other person disconnected.");
+        void leave(false);
+      });
+      ch.subscribe(async (state) => {
         if (state === "SUBSCRIBED") {
+          await ch.track({ user_id: guestRef.current });
           setStatus("connected");
           const announce = () => {
             if (channelRef.current) void channelRef.current.send({ type: "broadcast", event: "peer-ready", payload: {} });
