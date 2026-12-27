@@ -89,10 +89,11 @@ export default function Home() {
   }, [db]);
 
   const leave = useCallback(async (notify = true) => {
-    if (channelRef.current) void channelRef.current.send({ type: "broadcast", event: "peer-left", payload: {} });
+    if (notify && channelRef.current) void channelRef.current.send({ type: "broadcast", event: "peer-left", payload: {} });
+    const hadMatch = Boolean(matchRef.current);
     await cleanup();
     if (db) {
-      if (notify && matchRef.current) await db.rpc("leave_hush_match");
+      if (hadMatch) await db.rpc("leave_hush_match");
       else await db.rpc("leave_hush_queue");
     }
     matchRef.current = null;

@@ -79,15 +79,19 @@ end; $$;
 create or replace function public.leave_hush_queue() returns void language plpgsql security definer set search_path=public,auth as $$
 begin if auth.uid() is not null then delete from public.hush_queue where user_id=auth.uid(); end if; end; $$;
 
-create or replace function public.leave_hush_match() returns void language plpgsql security definer set search_path=public,auth as $$
-declare v_user uuid:=auth.uid();
+create or replace function public.leave_hush_match() returns void language plpgsql security definer set search_path=public,auth as $
+declare v_user uuid:=auth.uid(); v_match uuid;
 begin
  if v_user is null then return; end if;
  delete from public.hush_queue where user_id=v_user;
- update public.hush_matches m set status='ended',ended_at=now()
- where m.status='active' and exists(select 1 from public.hush_match_participants p where p.match_id=m.id and p.user_id=v_user);
- delete from public.hush_match_participants where user_id=v_user;
-end; $$;
+ select m.id into v_match from public.hush_matches m
+ join public.hush_match_participants p on p.match_id=m.id
+ where p.user_id=v_user and m.status='active' limit 1;
+ if v_match is not null then
+   update public.hush_matches set status='ended',ended_at=now() where id=v_match;
+   delete from public.hush_match_participants where match_id=v_match;
+ end if;
+end; $;
 
 create or replace function public.block_hush_user(p_user_id uuid) returns void language plpgsql security definer set search_path=public,auth as $$
 begin
